@@ -152,10 +152,21 @@
         }
 
         .appPromotion {
-            margin-top: 28px;
-            padding: 24px;
-            border-radius: 12px;
+            margin: 0;
+            padding: 24px 22px;
+            border-top: 1px solid #e1e6e3;
+            border-radius: 0 0 12px 12px;
             background: #eff8f2;
+        }
+
+        .saimatchGroup {
+            margin-top: 16px;
+            border: 1px solid #e1e6e3;
+            border-radius: 12px;
+        }
+
+        .saimatchGroup .surveyOption {
+            padding: 18px 22px;
         }
 
         .appPromotion h2 {
@@ -195,6 +206,11 @@
             .appPromotion {
                 padding: 20px 16px;
             }
+
+            .saimatchGroup .surveyOption {
+                padding-right: 16px;
+                padding-left: 16px;
+            }
         }
     </style>
 </head>
@@ -204,8 +220,8 @@
             height="0" width="0" style="display:none;visibility:hidden"></iframe>
     </noscript>
     <main>
-        <img class="logo" src="./SaiMatch.png" alt="SaiMatch">
-        <h1 class="surveyIntro">以下のアンケートへのご協力お願いいたします。</h1>
+        <h2 class="surveyIntro">アンケートへのご協力お願いいたします。</h2>
+        <p>　以下の2つのアンケートは、大学内での交流に関する調査です。ご回答いただいた内容を第三者に提供することはありません。皆さまのご協力をよろしくお願いいたします。</p>
         <div class="surveyList">
             <a
                 class="surveyOption"
@@ -231,7 +247,7 @@
                 aria-labelledby="generalSurveyTitle"
                 aria-describedby="generalSurveyDescription">
                 <div class="surveyContent">
-                    <h2 class="surveyTitle" id="generalSurveyTitle">詳細調査　<span class="surveyStatus">回答受付中</span></h2>
+                    <h2 class="surveyTitle" id="generalSurveyTitle">学内交流詳細調査　<span class="surveyStatus">回答受付中</span></h2>
                     <p class="surveyDescription" id="generalSurveyDescription">
                         国際交流に限らず、埼玉大学内での友人関係・勉強仲間などの交流についての調査です。
                     </p>
@@ -241,6 +257,10 @@
                     回答受付中
                 </span>
             </a>
+        </div>
+        <h2 class="surveyIntro">学内交流サービスのプロトタイプについて</h2>
+        <p>　「埼玉大学の留学生と日本人をつなぎたい」という考えを実現するため、国際交流に興味のない方も取り込めるような学内交流ソリューションの提供を考えております。調査のためプロトタイプを作成しておりますので、ご使用のうえ、ご意見をお聞かせください。</p>
+        <div class="saimatchGroup">
             <a
                 class="surveyOption"
                 data-analytics-event="saimatch_survey_click"
@@ -250,7 +270,7 @@
                 <div class="surveyContent">
                     <h2 class="surveyTitle" id="saimatchSurveyTitle">SaiMatch利用調査　<span class="surveyStatus">回答受付中</span></h2>
                     <p class="surveyDescription" id="saimatchSurveyDescription">
-                        SaiMatchの体験利用者を対象とした、アプリの需要・評価に関する調査です。
+                        学内交流サービス体験利用者を対象とした、アプリの需要・評価に関する調査です。
                     </p>
                     <p>所要時間：３－５分</p>
                 </div>
@@ -258,12 +278,12 @@
                     回答受付中
                 </span>
             </a>
+            <section class="appPromotion">
+                <h2>学内交流サービスのプロトタイプを利用してみませんか？</h2>
+                <p>現在、調査のために作成した学内交流サービスのプロトタイプを公開しています。一つ上のアンケート回答への参考としてご利用ください。</p>
+                <a class="button" href="./app.html">プロトタイプを利用してみる　→</a>
+            </section>
         </div>
-        <section class="appPromotion">
-            <h2>SaiMatchを体験してみませんか？</h2>
-            <p>現在、調査のために作成したSaiMatchのプロトタイプを公開しています。アンケート回答への参考としてご利用ください。</p>
-            <a class="button" href="./app.html">SaiMatchを利用してみる　→</a>
-        </section>
     </main>
     <script>
         window.gtag = window.gtag || function () {

@@ -1,6 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
-    getAuth,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {
@@ -8,7 +6,6 @@ import {
     doc,
     getDoc,
     getDocs,
-    getFirestore,
     Timestamp,
     updateDoc,
     setDoc,
@@ -16,20 +13,8 @@ import {
     query,
     where
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { auth, db } from "./firebase/client.js";
 
-const firebaseConfig = {
-    apiKey: "AIzaSyByNHgDn685QV2SYNSHjhP9pUM6qX3wVos",
-    authDomain: "sai-match-ca3b1.firebaseapp.com",
-    projectId: "sai-match-ca3b1",
-    storageBucket: "sai-match-ca3b1.firebasestorage.app",
-    messagingSenderId: "769433518324",
-    appId: "1:769433518324:web:75de9d9ea210116b9bdea1",
-    measurementId: "G-SF1R9LH0NR"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
 const adminStatus = document.getElementById("adminStatus");
 const reportsList = document.getElementById("reportsList");
 const reportDetail = document.getElementById("reportDetail");

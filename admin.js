@@ -11,7 +11,10 @@ import {
     getFirestore,
     Timestamp,
     updateDoc,
-    setDoc
+    setDoc,
+    deleteDoc,
+    query,
+    where
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -35,6 +38,7 @@ const ngWordsTextarea = document.getElementById("ngWords");
 const saveNgWordsButton = document.getElementById("saveNgWords");
 const reportStatusSelect = document.getElementById("reportStatus");
 const saveReportStatusButton = document.getElementById("saveReportStatus");
+const deletionRequestList = document.getElementById("deletionRequestList");
 const moderationModes = [
     { key: "relationshipProfiles", label: "友人探し" },
     { key: "hobbyProfiles", label: "趣味" },
@@ -362,11 +366,17 @@ async function requireAdmin() {
 
 async function loadAdminData() {
     setStatus("通報データを読み込み中...");
-    const snapshots = await Promise.all([
-        getDocs(collection(db, "reports")),
-        getDocs(collection(db, "users")),
-        ...moderationModes.map(({ key }) => getDocs(collection(db, key))),
-        getDoc(doc(db, "settings", "moderation"))
+    const [snapshots, deletionRequests] = await Promise.all([
+        Promise.all([
+            getDocs(collection(db, "reports")),
+            getDocs(collection(db, "users")),
+            ...moderationModes.map(({ key }) => getDocs(collection(db, key))),
+            getDoc(doc(db, "settings", "moderation"))
+        ]),
+        getDocs(query(
+            collection(db, "users"),
+            where("deletionRequested", "==", true)
+        ))
     ]);
 
     reports = snapshots[0].docs.map((reportDoc) => ({
@@ -405,8 +415,77 @@ async function loadAdminData() {
         : "";
     ngWordsTextarea.disabled = false;
     saveNgWordsButton.disabled = false;
+    renderDeletionRequests(deletionRequests);
     renderReports();
     setStatus("");
+}
+
+function renderDeletionRequests(requests) {
+    deletionRequestList.replaceChildren();
+    if (requests.empty) {
+        deletionRequestList.textContent = "削除申請はありません";
+        return;
+    }
+
+    requests.forEach((requestDoc) => {
+        const user = requestDoc.data();
+        const card = document.createElement("article");
+        card.className = "person-card";
+
+        const name = document.createElement("h3");
+        name.textContent = user.nickname || "ニックネーム未登録";
+        card.append(name);
+
+        const email = document.createElement("p");
+        email.textContent = `メールアドレス: ${user.email || "未登録"}`;
+        card.append(email);
+
+        const uid = document.createElement("p");
+        uid.className = "user-uid";
+        uid.textContent = `UID: ${requestDoc.id}`;
+        card.append(uid);
+
+        const requestedAt = document.createElement("p");
+        requestedAt.textContent =
+            `申請日時: ${formatDate(user.deletionRequestedAt)}`;
+        card.append(requestedAt);
+
+        const completeButton = document.createElement("button");
+        completeButton.type = "button";
+        completeButton.textContent = "削除完了";
+        completeButton.addEventListener("click", async () => {
+            if (!confirm("このユーザーのFirestoreプロフィールを削除しますか？")) {
+                return;
+            }
+
+            completeButton.disabled = true;
+            try {
+                await requireAdmin();
+                const userRef = doc(db, "users", requestDoc.id);
+                const latestUser = await getDoc(userRef);
+                if (!latestUser.exists() ||
+                    latestUser.data().deletionRequested !== true) {
+                    throw new Error("削除申請が見つかりません");
+                }
+                if (latestUser.data().isAdmin === true) {
+                    throw new Error("管理者アカウントはこの画面から削除できません");
+                }
+                await deleteDoc(userRef);
+                userById.delete(requestDoc.id);
+                card.remove();
+                if (deletionRequestList.childElementCount === 0) {
+                    deletionRequestList.textContent = "削除申請はありません";
+                }
+                renderReports();
+                setStatus("Firestoreプロフィールを削除しました");
+            } catch (error) {
+                setStatus(`削除に失敗しました: ${error.message}`);
+                completeButton.disabled = false;
+            }
+        });
+        card.append(completeButton);
+        deletionRequestList.append(card);
+    });
 }
 
 async function updateSuspension(durationMs, description) {

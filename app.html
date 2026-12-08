@@ -99,6 +99,31 @@
             display: none;
         }
 
+        .settingsSection {
+            margin: 20px 0;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .settingsSection h3 {
+            margin-top: 0;
+        }
+
+        .aboutLink {
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            background: #f0f0f0;
+            color: #222;
+            text-align: center;
+            text-decoration: none;
+            box-sizing: border-box;
+        }
+
         #userCard {
             padding: 20px;
             border: 1px solid #ccc;
@@ -576,7 +601,7 @@
                     <li>個人情報の管理は十分ではありません。<b>本名・電話番号・実際のメールアドレスなど個人を特定できる情報は入力しないでください</b>。メールアドレスは xxx@xxx.xxx の形式であれば架空のアドレスを設定できます。</li>
                     <li>今後も適宜、機能追加や仕様変更を行います。</li>
                     <li><b>アプリ内でマッチした相手と実際に会わないでください</b>。</li>
-                    <li>現在アカウント削除機能はありません。</li>
+                    <li>アカウント削除を希望する場合は、設定メニューから削除申請してください。申請後はログインできなくなります。</li>
                     <li>2026年12月中旬までに全データを削除する予定です。</li>
                 </ul>
             </div>
@@ -622,7 +647,7 @@
                     <li>個人情報の管理は十分ではありません。<b>本名・電話番号・実際のメールアドレスなど個人を特定できる情報は入力しないでください</b>。メールアドレスは xxx@xxx.xxx の形式であれば架空のアドレスを設定できます。</li>
                     <li>今後も適宜、機能追加や仕様変更を行います。</li>
                     <li><b>アプリ内でマッチした相手と実際に会わないでください</b>。</li>
-                    <li>現在アカウント削除機能はありません。</li>
+                    <li>アカウント削除を希望する場合は、設定メニューから削除申請してください。申請後はログインできなくなります。</li>
                     <li>2026年12月中旬までに全データを削除する予定です。</li>
                 </ul>
             </div>
@@ -783,15 +808,41 @@
                 <span class="navIcon" aria-hidden="true">👥</span>
                 <span>グループ候補</span>
             </button>
-            <button id="profileNavBtn" type="button">
-                <span class="navIcon" aria-hidden="true">👤</span>
-                <span>プロフィール</span>
-            </button>
-            <button id="logoutBtn" type="button">
-                <span class="navIcon" aria-hidden="true">🚪</span>
-                <span>ログアウト</span>
+            <button id="settingsNavBtn" type="button">
+                <span class="navIcon" aria-hidden="true">⚙️</span>
+                <span>設定</span>
             </button>
         </nav>
+
+        <div id="settingsPage" class="hidden">
+            <h2>設定・メニュー</h2>
+
+            <section class="settingsSection">
+                <h3>アプリについて</h3>
+                <p>SaiMatchは、留学生の「日本人学生とおしゃべりするためのイベントに参加しているのに肝心の日本人学生がいない」という悩みを解決するために、有志の学生が開発を検討している学内交流サービスです。主に国際交流の促進を目的としていますが、より多くの学生が参加しやすい仕組みとするため、埼玉大学内で友人や学習仲間を探せる機能も検討しています。</p>
+                <p>プロジェクト自体まだ検討中であり、安全性をはじめとした諸問題が存在するため本格運用については現在のところ予定されていません。</p>
+                <p style="color: red;">身の安全・個人情報保全のため、本名や電話番号など個人を特定できる情報は登録しないでください。</p>
+                <a id="AboutUS" type="button" class="aboutLink" href="./about.html" target="_blank" rel="noopener noreferrer">詳しくはこちら</a>
+            </section>
+
+            <section class="settingsSection">
+                <h3>プロフィール</h3>
+                <p>登録したプロフィールを確認・編集できます。</p>
+                <button id="settingsProfileBtn" type="button">プロフィールを編集</button>
+            </section>
+
+            <section class="settingsSection">
+                <h3>ログアウト</h3>
+                <p>この端末のSaiMatchからログアウトします。</p>
+                <button id="logoutBtn" type="button">ログアウト</button>
+            </section>
+
+            <section class="settingsSection">
+                <h3>アカウント削除</h3>
+                <p>削除を申請すると、管理者による対応までログインできなくなります。</p>
+                <button id="requestDeleteAccountBtn" type="button">⚠ アカウント削除申請</button>
+            </section>
+        </div>
 
         <div id="modeSelectPage" class="hidden">
             <h2>モード選択</h2>

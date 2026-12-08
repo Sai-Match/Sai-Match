@@ -1708,6 +1708,7 @@ function compressProfileImage(file) {
 }
 
 function hideModePages() {
+    document.getElementById("settingsPage").classList.add("hidden");
     document.getElementById("modeSelectPage").classList.add("hidden");
     Object.values(MODE_CONFIG).forEach(({ profilePageId }) => {
         document.getElementById(profilePageId).classList.add("hidden");
@@ -1772,7 +1773,9 @@ document
                     grade: "",
                     bio: "",
                     profileImageUrl: "",
-                    createdAt: new Date()
+                    createdAt: new Date(),
+                    deletionRequested: false,
+                    deletionRequestedAt: null
                 }
             );
 
@@ -1877,6 +1880,35 @@ document
 
             alert(error.message);
 
+        }
+    });
+
+document
+    .getElementById("requestDeleteAccountBtn")
+    .addEventListener("click", async (event) => {
+        const user = auth.currentUser;
+        if (!user) {
+            alert("ログインしてください");
+            return;
+        }
+
+        if (!confirm("本当に削除申請しますか？\n\n申請後はログインできなくなります。")) {
+            return;
+        }
+
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            await updateDoc(doc(db, "users", user.uid), {
+                deletionRequested: true,
+                deletionRequestedAt: new Date()
+            });
+            await signOut(auth);
+            alert("削除申請を受け付けました");
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
         }
     });
 
@@ -2005,6 +2037,28 @@ async function showProfile(user, profileData = null, showNavigation = false) {
     document.getElementById("profileFormTitle").textContent =
         showNavigation ? "プロフィール編集" : "プロフィール登録";
     document.getElementById("mainNavigation").classList.toggle("hidden", !showNavigation);
+}
+
+function showSettingsPage() {
+    const user = auth.currentUser;
+    if (!user) {
+        alert("ログインしてください");
+        return;
+    }
+
+    stopListeningToMessages();
+    stopListeningToGroupSuggestions();
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("registerForm").classList.add("hidden");
+    document.getElementById("userListPage").classList.add("hidden");
+    document.getElementById("profileForm").classList.add("hidden");
+    hideModePages();
+    document.getElementById("matchListPage").classList.add("hidden");
+    document.getElementById("groupSuggestionsPage").classList.add("hidden");
+    document.getElementById("matchProfilePage").classList.add("hidden");
+    document.getElementById("chatPage").classList.add("hidden");
+    document.getElementById("settingsPage").classList.remove("hidden");
+    document.getElementById("mainNavigation").classList.remove("hidden");
 }
 
 async function showUserList(user, mode = currentMode) {
@@ -2230,7 +2284,19 @@ onAuthStateChanged(auth, async (user) => {
             return;
         }
 
-        const profile = userSnapshot.exists() ? userSnapshot.data() : null;
+        if (!userSnapshot.exists()) {
+            alert("ユーザー情報が見つからないため、ログアウトします。");
+            await signOut(auth);
+            return;
+        }
+
+        const profile = userSnapshot.data();
+        if (profile?.deletionRequested) {
+            alert("このアカウントは削除申請中です。");
+            await signOut(auth);
+            return;
+        }
+
         const suspensionExpiry = profile?.suspendedUntil?.toDate
             ? profile.suspendedUntil.toDate()
             : profile?.suspendedUntil
@@ -2302,7 +2368,11 @@ document
     .addEventListener("click", showGroupSuggestions);
 
 document
-    .getElementById("profileNavBtn")
+    .getElementById("settingsNavBtn")
+    .addEventListener("click", showSettingsPage);
+
+document
+    .getElementById("settingsProfileBtn")
     .addEventListener("click", async () => {
         const user = auth.currentUser;
         if (user) {
@@ -2482,6 +2552,9 @@ async function loadModeUsers() {
                         id: userSnapshot.id,
                         ...maskUserProfile(userSnapshot.data())
                     };
+                    if (profile.deletionRequested) {
+                        return null;
+                    }
                     if (
                         mode === "relationship" &&
                         currentModeProfile.targetGender &&
@@ -2708,14 +2781,21 @@ async function showMatchList() {
         matchesWithProfiles = await Promise.all(
             [...matchesByPartner.values()].map(async ({ match, partnerId }) => {
                 const profileSnapshot = await getDoc(doc(db, "users", partnerId));
+                const profile = profileSnapshot.exists()
+                    ? profileSnapshot.data()
+                    : null;
+                if (!profile || profile.deletionRequested) {
+                    return null;
+                }
                 return {
                     match,
                     partnerId,
-                    profile: profileSnapshot.exists()
-                        ? maskUserProfile(profileSnapshot.data())
-                        : {}
+                    profile: maskUserProfile(profile)
                 };
             })
+        );
+        matchesWithProfiles = matchesWithProfiles.filter(
+            (profile) => profile !== null
         );
         sortMatchesByPriority(currentUser.uid);
 

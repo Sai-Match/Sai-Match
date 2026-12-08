@@ -9,6 +9,7 @@ import {
 import {
     compressProfileImage,
     getModerationWords,
+    formatTags,
     maskInappropriateText,
     maskModeProfile,
     maskUserProfile,
@@ -198,6 +199,7 @@ document
                     gender: "",
                     grade: "",
                     bio: "",
+                    tags: [],
                     profileImageUrl: "",
                     createdAt: new Date(),
                     deletionRequested: false,
@@ -258,6 +260,23 @@ document
         const rawBio =
             document.getElementById("bio").value;
 
+        const tagsText =
+            document.getElementById("tags").value;
+        const tags = [...new Set(
+            tagsText
+                .split(/\s+/)
+                .map((tag) => tag.trim())
+                .filter((tag) => tag.length > 0)
+        )];
+        if (tags.length > 10) {
+            alert("タグは10個まで入力できます");
+            return;
+        }
+        if (tags.some((tag) => Array.from(tag).length > 10)) {
+            alert("タグは1つにつき10文字以内で入力してください");
+            return;
+        }
+
         const imageFile =
             document.getElementById("profileImage").files[0];
 
@@ -269,6 +288,9 @@ document
             const faculty = maskInappropriateText(rawFaculty);
             const department = maskInappropriateText(rawDepartment);
             const bio = maskInappropriateText(rawBio);
+            const moderatedTags = [...new Set(
+                tags.map((tag) => maskInappropriateText(tag))
+            )];
             const profileSnapshot =
                 await getDoc(doc(db, "users", user.uid));
             let imageUrl =
@@ -293,6 +315,7 @@ document
                     gender,
                     grade: grade,
                     bio: bio,
+                    tags: moderatedTags,
                     profileImageUrl: imageUrl
                 }
             );
@@ -459,6 +482,8 @@ async function showProfile(user, profileData = null, showNavigation = false) {
     document.getElementById("grade").value = normalizeGrade(profileData.grade);
     document.getElementById("bio").value =
         maskInappropriateText(profileData.bio) || "";
+    document.getElementById("tags").value =
+        Array.isArray(profileData.tags) ? profileData.tags.join(" ") : "";
     document.getElementById("profileImage").value = "";
     document.getElementById("profileFormTitle").textContent =
         showNavigation ? "プロフィール編集" : "プロフィール登録";
@@ -1526,6 +1551,8 @@ function renderProfileDetails(profile) {
             : "";
     document.getElementById("matchProfileGrade").textContent =
         normalizeGrade(profile.grade);
+    document.getElementById("matchProfileTags").textContent =
+        formatTags(profile.tags);
     document.getElementById("matchProfileBio").textContent =
         profile.bio || "";
     document.getElementById("matchModeProfiles").textContent =
@@ -2138,6 +2165,7 @@ function showCurrentUser() {
     const facultyView = document.getElementById("facultyView");
     const departmentView = document.getElementById("departmentView");
     const gradeView = document.getElementById("gradeView");
+    const tagsView = document.getElementById("tagsView");
     const bioView = document.getElementById("bioView");
     const modeProfileArea = document.getElementById("modeProfileArea");
     const profileImageView = document.getElementById("profileImageView");
@@ -2153,6 +2181,7 @@ function showCurrentUser() {
         departmentView.textContent = "";
         document.getElementById("genderView").textContent = "";
         gradeView.textContent = "";
+        tagsView.textContent = "";
         bioView.textContent = "";
         modeProfileArea.textContent = "";
         profileImageView.removeAttribute("src");
@@ -2166,6 +2195,7 @@ function showCurrentUser() {
         departmentView.textContent = "";
         document.getElementById("genderView").textContent = "";
         gradeView.textContent = "";
+        tagsView.textContent = "";
         bioView.textContent = "";
         modeProfileArea.textContent = "";
         profileImageView.removeAttribute("src");
@@ -2184,6 +2214,7 @@ function showCurrentUser() {
             ? `性別: ${GENDER_LABELS[user.gender]}`
             : "";
     gradeView.textContent = normalizeGrade(user.grade);
+    tagsView.textContent = formatTags(user.tags);
     bioView.textContent = user.bio || "";
     if (user.profileImageUrl) {
         profileImageView.src = user.profileImageUrl;

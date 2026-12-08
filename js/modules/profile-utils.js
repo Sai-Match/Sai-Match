@@ -46,6 +46,15 @@ export function maskUserProfile(profile) {
     };
 }
 
+export function formatTags(tags) {
+    return Array.isArray(tags)
+        ? tags
+            .filter((tag) => typeof tag === "string" && tag.trim())
+            .map((tag) => `#${tag}`)
+            .join(" ")
+        : "";
+}
+
 export function maskModeProfile(profile, mode) {
     const config = MODE_CONFIG[mode];
     if (!profile || !config) {

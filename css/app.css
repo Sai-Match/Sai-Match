@@ -54,10 +54,20 @@ textarea {
     box-sizing: border-box;
 }
 
+#exchangeProfilePage fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 4px 12px;
+}
+
+#exchangeProfilePage fieldset legend {
+    grid-column: 1 / -1;
+}
+
 #exchangeProfilePage fieldset label {
     display: inline-flex;
     align-items: center;
-    margin: 4px 10px 4px 0;
+    margin: 0;
 }
 
 #exchangeProfilePage input[type="checkbox"] {

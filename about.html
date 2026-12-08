@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="./SaiMatch-favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+    <meta name="theme-color" content="#00a65a">
+    <meta name="description" content="SaiMatchは、埼玉大学の学生同士の交流を応援する学内交流サービスのプロトタイプです。">
+    <title>SaiMatchについて | SaiMatch</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, "Noto Sans JP", sans-serif;
+            color: #24332a;
+            background: #f4f7f5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .siteHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+        }
+
+        .brand img {
+            display: block;
+            width: 178px;
+            max-width: 46vw;
+            height: auto;
+        }
+
+        .backLink {
+            color: #486153;
+            font-size: 0.95rem;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
+
+        .hero {
+            padding: clamp(28px, 7vw, 64px);
+            border-radius: 20px;
+            background: linear-gradient(135deg, #e8f6ed, #f8fbf8);
+        }
+
+        .eyebrow {
+            margin: 0 0 12px;
+            color: #008c4c;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 6vw, 3.2rem);
+            line-height: 1.3;
+        }
+
+        .heroDescription {
+            max-width: 620px;
+            margin: 18px 0 0;
+            color: #53645a;
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+
+        main {
+            display: grid;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .contentSection {
+            padding: clamp(20px, 4vw, 32px);
+            border: 1px solid #e0e9e3;
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        .contentSection h2 {
+            margin: 0 0 12px;
+            font-size: 1.25rem;
+        }
+
+        .contentSection p,
+        .contentSection li {
+            color: #53645a;
+            line-height: 1.8;
+        }
+
+        .contentSection p {
+            margin: 0;
+        }
+
+        .contentSection ul {
+            margin: 0;
+            padding-left: 1.4em;
+        }
+
+        .featureGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+        }
+
+        .featureCard {
+            padding: 18px;
+            border-radius: 12px;
+            background: #f3f8f4;
+        }
+
+        .featureCard h3 {
+            margin: 0 0 8px;
+            color: #28643d;
+            font-size: 1rem;
+        }
+
+        .featureCard p {
+            font-size: 0.95rem;
+        }
+
+        .safetyNotice {
+            border-color: #e8d9aa;
+            background: #fffaf0;
+        }
+
+        .safetyNotice h2 {
+            color: #745b1d;
+        }
+
+        .contactPlaceholder {
+            padding: 14px;
+            border-radius: 8px;
+            background: #f4f7f5;
+            color: #75867b !important;
+        }
+
+        .siteFooter {
+            display: flex;
+            justify-content: center;
+            margin: 28px 0 8px;
+        }
+
+        .primaryLink {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 12px 24px;
+            border-radius: 999px;
+            background: #00a65a;
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .primaryLink:hover {
+            background: #008c4c;
+        }
+
+        .primaryLink:focus-visible,
+        .backLink:focus-visible {
+            outline: 3px solid #24332a;
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 16px;
+            }
+
+            .siteHeader {
+                margin-bottom: 16px;
+            }
+
+            .backLink {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="siteHeader">
+            <a class="brand" href="./index.html" aria-label="SaiMatch トップ">
+                <img src="./SaiMatch.png" alt="SaiMatch">
+            </a>
+            <a class="backLink" href="./app.html">アプリに戻る</a>
+        </header>
+
+        <div class="hero">
+            <p class="eyebrow">ABOUT US</p>
+            <h1>学内の出会いから、<br>交流のきっかけを。</h1>
+            <p class="heroDescription">
+                SaiMatchは、埼玉大学の学生同士の交流を応援する学内交流サービスのプロトタイプです。
+                国際交流をはじめ、友人や学習仲間とのつながりをつくることを目指しています。
+            </p>
+        </div>
+
+        <main>
+            <section class="contentSection">
+                <h2>プロジェクトについて</h2>
+                <p>
+                    SaiMatchは、留学生が日本人学生との交流を求めてイベントに参加しても、
+                    交流の機会が十分に得られないことがある、という課題意識から企画を検討しているプロジェクトです。
+                    国際交流に関心のある学生だけでなく、学内で友人や学習仲間を探している学生にも
+                    交流のきっかけを届けることを目指しています。
+                </p>
+            </section>
+
+            <section class="contentSection">
+                <h2>プロトタイプでできること</h2>
+                <div class="featureGrid">
+                    <article class="featureCard">
+                        <h3>国際交流</h3>
+                        <p>学部や国を越えた交流や、英語を練習するきっかけづくりを目指します。</p>
+                    </article>
+                    <article class="featureCard">
+                        <h3>友人・学習仲間探し</h3>
+                        <p>学内で友人や、一緒に勉強する仲間とつながる場を提供します。</p>
+                    </article>
+                    <article class="featureCard">
+                        <h3>趣味・就活など</h3>
+                        <p>共通の関心や目的を通じて、学生同士が交流する機能を試作しています。</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="contentSection">
+                <h2>アンケートへのご協力</h2>
+                <p>
+                    学内交流サービスの需要や使いやすさを知るため、アンケートを実施しています。
+                    実際にプロトタイプを体験したうえで、率直なご意見をお寄せください。
+                </p>
+            </section>
+
+            <section class="contentSection safetyNotice">
+                <h2>試験運用について</h2>
+                <p>
+                    現在公開しているのは調査用のプロトタイプです。安全性や運用方法など、検討中の課題があるため、
+                    本格運用は予定していません。本名・電話番号など個人を特定できる情報は登録せず、
+                    アプリ内で知り合った相手と実際に会うこともお控えください。
+                </p>
+            </section>
+
+            <section class="contentSection">
+                <h2>お問い合わせ</h2>
+                <p>
+                    ご質問やご意見をお寄せいただける場合は、以下に連絡先やお問い合わせ方法を記載してください。
+                </p>
+                <p class="contactPlaceholder">[お問い合わせ先メールアドレス・フォームなどを入力]</p>
+            </section>
+
+            <section class="contentSection">
+                <h2>運営について</h2>
+                <p>
+                    本プロジェクトは埼玉大学の学生有志が企画・検討しています。
+                    運営メンバーや活動の詳細を掲載する場合は、ここに紹介を追加してください。
+                </p>
+            </section>
+        </main>
+
+        <footer class="siteFooter">
+            <a class="primaryLink" href="./index.html">アンケートページへ戻る</a>
+        </footer>
+    </div>
+</body>
+</html>

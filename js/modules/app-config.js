@@ -6,7 +6,6 @@ export const GROUP_SUGGESTION_MODES = ["relationship", "hobby", "exchange"];
 export const MAX_GROUP_SUGGESTIONS = 12;
 export const GROUP_SUGGESTION_REFRESH_UTC_HOUR = 15;
 export const JAPAN_TIMEZONE_OFFSET_HOURS = 9;
-export const GROUP_SUGGESTION_CACHE_PREFIX = "groupSuggestions:";
 export const GROUP_WEEKDAYS = [
     { key: "mon", label: "月曜日" },
     { key: "tue", label: "火曜日" },

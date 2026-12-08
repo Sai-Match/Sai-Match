@@ -6,12 +6,10 @@ import {
     onSnapshot,
     query,
     runTransaction,
-    setDoc,
     where
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { auth, db } from "../firebase/client.js";
 import {
-    GROUP_SUGGESTION_CACHE_PREFIX,
     GROUP_SUGGESTION_MODES,
     GROUP_SUGGESTION_REFRESH_UTC_HOUR,
     GROUP_TIME_SLOTS,
@@ -26,6 +24,9 @@ export function createGroupSuggestions({
     hideModePages,
     showGroupMemberProfile
 }) {
+    const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+    const NO_PARTICIPATION_EXPIRY = 3 * DAY_IN_MILLISECONDS;
+    const PARTICIPATION_EXPIRY = 7 * DAY_IN_MILLISECONDS;
     let unsubscribeGroupSuggestions = null;
     let unsubscribeGroupSchedules = null;
     let groupSuggestionRefreshTimer = null;
@@ -407,33 +408,6 @@ export function createGroupSuggestions({
         return groups;
     }
 
-    function getGroupSuggestionsCacheKey(userId) {
-        return `${GROUP_SUGGESTION_CACHE_PREFIX}${userId}`;
-    }
-
-    function readGroupSuggestionsCache(userId) {
-        const cache = localStorage.getItem(getGroupSuggestionsCacheKey(userId));
-        if (!cache) {
-            return null;
-        }
-        try {
-            const parsed = JSON.parse(cache);
-            if (
-                parsed.periodKey === getGroupSuggestionPeriodKey() &&
-                Array.isArray(parsed.groups) &&
-                parsed.groups.length <= MAX_GROUP_SUGGESTIONS &&
-                parsed.groups.every((group) =>
-                    isValidGroupSuggestion(group, userId)
-                )
-            ) {
-                return parsed.groups;
-            }
-        } catch (error) {
-            localStorage.removeItem(getGroupSuggestionsCacheKey(userId));
-        }
-        return null;
-    }
-
     function isValidGroupSuggestion(group, userId) {
         if (
             !group ||
@@ -465,6 +439,254 @@ export function createGroupSuggestions({
 
     function getGroupScheduleCollection() {
         return collection(db, "groupSchedules");
+    }
+
+    function getSharedGroupSuggestionsCollection(periodKey = "active") {
+        return collection(db, "groupSuggestions", periodKey, "groups");
+    }
+
+    async function migrateCurrentPeriodGroupSuggestions(userId) {
+        const periodKey = getGroupSuggestionPeriodKey();
+        const migrationKey =
+            `groupSuggestionsMigrated:${userId}:${periodKey}`;
+        if (localStorage.getItem(migrationKey) === "true") {
+            return;
+        }
+
+        const legacySnapshot = await getDocs(query(
+            getSharedGroupSuggestionsCollection(periodKey),
+            where("members", "array-contains", userId)
+        ));
+        const activeCollection = getSharedGroupSuggestionsCollection();
+        await Promise.all(legacySnapshot.docs.map(async (groupDoc) => {
+            const group = { id: groupDoc.id, ...groupDoc.data() };
+            if (!isValidGroupSuggestion(group, userId)) {
+                return;
+            }
+
+            const activeRef = doc(activeCollection, groupDoc.id);
+            await runTransaction(db, async (transaction) => {
+                const activeSnapshot = await transaction.get(activeRef);
+                if (!activeSnapshot.exists()) {
+                    transaction.set(activeRef, {
+                        type: group.type,
+                        grade: group.grade,
+                        members: [...group.members].sort(),
+                        createdAt: Date.now()
+                    });
+                }
+            });
+        }));
+        localStorage.setItem(migrationKey, "true");
+    }
+
+    function getTimestampMillis(value) {
+        if (typeof value === "number" && Number.isFinite(value)) {
+            return value;
+        }
+        if (value instanceof Date) {
+            return value.getTime();
+        }
+        if (typeof value?.toMillis === "function") {
+            return value.toMillis();
+        }
+        const parsed = Date.parse(value);
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function getGroupExpiryTime(group, schedule) {
+        if (
+            schedule &&
+            Array.isArray(schedule.joinedMembers) &&
+            group.members.every((memberId) =>
+                schedule.joinedMembers.includes(memberId)
+            )
+        ) {
+            return null;
+        }
+
+        const lastParticipationAt =
+            getTimestampMillis(schedule?.lastParticipationAt);
+        if (lastParticipationAt !== null) {
+            return lastParticipationAt + PARTICIPATION_EXPIRY;
+        }
+
+        const createdAt =
+            getTimestampMillis(schedule?.createdAt) ??
+            getTimestampMillis(group.createdAt);
+        return createdAt === null
+            ? null
+            : createdAt + NO_PARTICIPATION_EXPIRY;
+    }
+
+    function isGroupExpired(group, schedule, now = Date.now()) {
+        const expiresAt = getGroupExpiryTime(group, schedule);
+        return expiresAt !== null && expiresAt <= now;
+    }
+
+    async function cleanupExpiredGroupSuggestions(userId) {
+        await migrateCurrentPeriodGroupSuggestions(userId);
+        const groupCollection = getSharedGroupSuggestionsCollection();
+        const [groupsSnapshot, schedulesSnapshot] = await Promise.all([
+            getDocs(query(
+                groupCollection,
+                where("members", "array-contains", userId)
+            )),
+            getDocs(query(
+                getGroupScheduleCollection(),
+                where("members", "array-contains", userId)
+            ))
+        ]);
+        const recordsByGroupId = new Map();
+
+        groupsSnapshot.forEach((groupDoc) => {
+            const group = { id: groupDoc.id, ...groupDoc.data() };
+            if (!isValidGroupSuggestion(group, userId)) {
+                return;
+            }
+            recordsByGroupId.set(getGroupScheduleId(group), {
+                group,
+                groupRef: groupDoc.ref
+            });
+        });
+
+        schedulesSnapshot.forEach((scheduleDoc) => {
+            const schedule = { id: scheduleDoc.id, ...scheduleDoc.data() };
+            if (!isValidGroupSchedule(schedule, userId)) {
+                return;
+            }
+            const groupId = getGroupScheduleId(schedule);
+            const record = recordsByGroupId.get(groupId) || { group: schedule };
+            record.schedule = schedule;
+            record.scheduleRef = scheduleDoc.ref;
+            recordsByGroupId.set(groupId, record);
+        });
+
+        const expiredGroupIds = new Set();
+        await Promise.all([...recordsByGroupId.entries()].map(
+            async ([groupId, record]) => {
+                const group = record.group;
+                const needsTimestampMigration = (
+                    record.groupRef &&
+                    getTimestampMillis(group.createdAt) === null
+                ) || (
+                    record.scheduleRef &&
+                    (
+                        getTimestampMillis(record.schedule.createdAt) === null ||
+                        (
+                            record.schedule.joinedMembers.length > 0 &&
+                            getTimestampMillis(
+                                record.schedule.lastParticipationAt
+                            ) === null
+                        )
+                    )
+                );
+                if (
+                    !needsTimestampMigration &&
+                    !isGroupExpired(group, record.schedule)
+                ) {
+                    return;
+                }
+
+                const groupRef = record.groupRef || doc(
+                    groupCollection,
+                    getGroupSuggestionId(group)
+                );
+                const scheduleRef = record.scheduleRef || doc(
+                    getGroupScheduleCollection(),
+                    groupId
+                );
+                const expired = await runTransaction(db, async (transaction) => {
+                    const [groupSnapshot, scheduleSnapshot] = await Promise.all([
+                        transaction.get(groupRef),
+                        transaction.get(scheduleRef)
+                    ]);
+                    const currentGroup = groupSnapshot.exists()
+                        ? { id: groupSnapshot.id, ...groupSnapshot.data() }
+                        : scheduleSnapshot.exists()
+                            ? { id: groupId, ...scheduleSnapshot.data() }
+                            : null;
+                    if (!currentGroup || !isValidGroupSuggestion(currentGroup, userId)) {
+                        return false;
+                    }
+
+                    const currentSchedule = scheduleSnapshot.exists()
+                        ? scheduleSnapshot.data()
+                        : null;
+                    const now = Date.now();
+                    const createdAt =
+                        getTimestampMillis(currentSchedule?.createdAt) ??
+                        getTimestampMillis(groupSnapshot.data()?.createdAt) ??
+                        now;
+                    const lastParticipationAt =
+                        getTimestampMillis(currentSchedule?.lastParticipationAt) ??
+                        (currentSchedule?.joinedMembers?.length > 0 ? now : null);
+
+                    const scheduleForExpiry = currentSchedule
+                        ? { ...currentSchedule, createdAt, lastParticipationAt }
+                        : null;
+                    const expiresAt = getGroupExpiryTime(
+                        currentGroup,
+                        scheduleForExpiry
+                    );
+                    if (expiresAt === null || expiresAt > now) {
+                        if (
+                            groupSnapshot.exists() &&
+                            getTimestampMillis(groupSnapshot.data().createdAt) === null
+                        ) {
+                            transaction.set(groupRef, { createdAt }, { merge: true });
+                        }
+                        if (
+                            scheduleSnapshot.exists() &&
+                            (
+                                getTimestampMillis(currentSchedule.createdAt) === null ||
+                                (
+                                    currentSchedule.joinedMembers.length > 0 &&
+                                    getTimestampMillis(
+                                        currentSchedule.lastParticipationAt
+                                    ) === null
+                                )
+                            )
+                        ) {
+                            transaction.set(
+                                scheduleRef,
+                                { createdAt, lastParticipationAt },
+                                { merge: true }
+                            );
+                        }
+                        return false;
+                    }
+
+                    if (groupSnapshot.exists()) {
+                        transaction.delete(groupRef);
+                    }
+                    if (scheduleSnapshot.exists()) {
+                        transaction.delete(scheduleRef);
+                    }
+                    return true;
+                });
+                if (expired) {
+                    expiredGroupIds.add(groupId);
+                }
+            }
+        ));
+        expiredGroupIds.forEach((groupId) => {
+            groupSchedulesById.delete(groupId);
+            for (const [suggestionId, suggestion] of sharedGroupSuggestionsById) {
+                if (getGroupScheduleId(suggestion) === groupId) {
+                    sharedGroupSuggestionsById.delete(suggestionId);
+                }
+            }
+            if (
+                currentGroupDetails &&
+                getGroupScheduleId(currentGroupDetails) === groupId
+            ) {
+                currentGroupDetails = null;
+                document.getElementById("groupDetailPage").classList.add("hidden");
+                document.getElementById("groupSuggestionsList").classList.remove("hidden");
+            }
+        });
+        return expiredGroupIds;
     }
 
     function isValidGroupSchedule(schedule, userId) {
@@ -538,28 +760,100 @@ export function createGroupSuggestions({
         return `日時登録済み ${schedule.availability.length}/${schedule.members.length}`;
     }
 
-    function getSharedGroupSuggestionsCollection(periodKey) {
-        return collection(db, "groupSuggestions", periodKey, "groups");
-    }
+    async function publishSharedGroupSuggestions(
+        groups,
+        userId,
+        previouslyExpiredGroupIds = new Set()
+    ) {
+        const expiredGroupIds = await cleanupExpiredGroupSuggestions(userId);
+        previouslyExpiredGroupIds.forEach((groupId) =>
+            expiredGroupIds.add(groupId)
+        );
+        const groupCollection = getSharedGroupSuggestionsCollection();
+        const [groupsSnapshot, schedulesSnapshot] = await Promise.all([
+            getDocs(query(
+                groupCollection,
+                where("members", "array-contains", userId)
+            )),
+            getDocs(query(
+                getGroupScheduleCollection(),
+                where("members", "array-contains", userId)
+            ))
+        ]);
+        const activeGroupIds = new Set();
+        sharedGroupSuggestionsById = new Map(
+            groupsSnapshot.docs
+                .map((groupDoc) => ({
+                    id: groupDoc.id,
+                    ...groupDoc.data()
+                }))
+                .filter((group) => isValidGroupSuggestion(group, userId))
+                .map((group) => [group.id, group])
+        );
+        groupSchedulesById = new Map(
+            schedulesSnapshot.docs
+                .map((scheduleDoc) => ({
+                    id: scheduleDoc.id,
+                    ...scheduleDoc.data()
+                }))
+                .filter((schedule) => isValidGroupSchedule(schedule, userId))
+                .map((schedule) => [schedule.id, schedule])
+        );
+        groupsSnapshot.forEach((groupDoc) => {
+            const group = { id: groupDoc.id, ...groupDoc.data() };
+            if (isValidGroupSuggestion(group, userId)) {
+                activeGroupIds.add(getGroupScheduleId(group));
+            }
+        });
+        schedulesSnapshot.forEach((scheduleDoc) => {
+            const schedule = { id: scheduleDoc.id, ...scheduleDoc.data() };
+            if (isValidGroupSchedule(schedule, userId)) {
+                activeGroupIds.add(getGroupScheduleId(schedule));
+            }
+        });
 
-    async function publishSharedGroupSuggestions(groups, userId) {
-        const periodKey = getGroupSuggestionPeriodKey();
-        const groupCollection = getSharedGroupSuggestionsCollection(periodKey);
-        await Promise.all(groups.map((group) => {
+        for (const group of groups) {
             if (!isValidGroupSuggestion(group, userId)) {
                 throw new Error("共有するグループ候補の内容が不正です");
             }
 
+            const groupId = getGroupScheduleId(group);
+            if (
+                expiredGroupIds.has(groupId) ||
+                activeGroupIds.has(groupId) ||
+                activeGroupIds.size >= MAX_GROUP_SUGGESTIONS
+            ) {
+                continue;
+            }
             const members = [...group.members].sort();
-            return setDoc(
-                doc(groupCollection, getGroupSuggestionId(group)),
-                {
+            const groupRef = doc(
+                groupCollection,
+                getGroupSuggestionId(group)
+            );
+            const createdAt = await runTransaction(db, async (transaction) => {
+                const snapshot = await transaction.get(groupRef);
+                if (snapshot.exists()) {
+                    return getTimestampMillis(snapshot.data().createdAt) ??
+                        Date.now();
+                }
+                const timestamp = Date.now();
+                transaction.set(groupRef, {
                     type: group.type,
                     grade: group.grade,
-                    members
-                }
-            );
-        }));
+                    members,
+                    createdAt: timestamp
+                });
+                return timestamp;
+            });
+            activeGroupIds.add(groupId);
+            sharedGroupSuggestionsById.set(groupRef.id, {
+                id: groupRef.id,
+                type: group.type,
+                grade: group.grade,
+                members,
+                createdAt
+            });
+        }
     }
 
     function listenToSharedGroupSuggestions(userId) {
@@ -568,15 +862,40 @@ export function createGroupSuggestions({
         const scheduleError = document.getElementById("groupSchedulesLoadError");
         scheduleError.classList.add("hidden");
         scheduleError.textContent = "";
-        const groupCollection = getSharedGroupSuggestionsCollection(
-            getGroupSuggestionPeriodKey()
-        );
+        const groupCollection = getSharedGroupSuggestionsCollection();
         const sharedGroupsQuery = query(
             groupCollection,
             where("members", "array-contains", userId)
         );
         const list = document.getElementById("groupSuggestionsList");
         list.textContent = "共有グループを読み込み中...";
+
+        const refreshVisibleGroups = async () => {
+            try {
+                await cleanupExpiredGroupSuggestions(userId);
+                if (
+                    listenerId !== groupSuggestionsListenerId ||
+                    auth.currentUser?.uid !== userId ||
+                    document.getElementById("groupSuggestionsPage")
+                        .classList.contains("hidden")
+                ) {
+                    return;
+                }
+                scheduleError.classList.add("hidden");
+                scheduleError.textContent = "";
+                renderSharedGroupSuggestions(userId, list);
+                scheduleGroupSuggestionRefresh(userId);
+            } catch (error) {
+                if (
+                    listenerId === groupSuggestionsListenerId &&
+                    auth.currentUser?.uid === userId
+                ) {
+                    scheduleError.textContent =
+                        `期限切れグループを整理できませんでした: ${error.message}`;
+                    scheduleError.classList.remove("hidden");
+                }
+            }
+        };
 
         unsubscribeGroupSuggestions = onSnapshot(
             sharedGroupsQuery,
@@ -598,7 +917,7 @@ export function createGroupSuggestions({
                         .filter((group) => isValidGroupSuggestion(group, userId))
                         .map((group) => [group.id, group])
                 );
-                renderSharedGroupSuggestions(userId, list);
+                void refreshVisibleGroups();
             },
             (error) => {
                 if (
@@ -639,9 +958,7 @@ export function createGroupSuggestions({
                         )
                         .map((schedule) => [schedule.id, schedule])
                 );
-                scheduleError.classList.add("hidden");
-                scheduleError.textContent = "";
-                renderSharedGroupSuggestions(userId, list);
+                void refreshVisibleGroups();
             },
             (error) => {
                 if (
@@ -664,11 +981,18 @@ export function createGroupSuggestions({
             .sort((first, second) => first.id.localeCompare(second.id))
             .forEach((candidate) => {
                 const groupId = getGroupScheduleId(candidate);
+                const schedule = groupSchedulesById.get(groupId) || null;
+                if (isGroupExpired(candidate, schedule)) {
+                    return;
+                }
                 if (!groupsById.has(groupId)) {
                     groupsById.set(groupId, { ...candidate, id: groupId });
                 }
             });
         groupSchedulesById.forEach((schedule, groupId) => {
+            if (isGroupExpired(schedule, schedule)) {
+                return;
+            }
             groupsById.set(groupId, {
                 ...(groupsById.get(groupId) || schedule),
                 id: groupId,
@@ -730,7 +1054,7 @@ export function createGroupSuggestions({
             card.className = "groupSuggestion";
             card.tabIndex = 0;
             card.setAttribute("role", "button");
-            const title = group.schedule
+            const title = group.schedule?.joinedMembers.length > 0
                 ? `参加中グループ${index + 1}`
                 : `グループ候補${index + 1}`;
             card.setAttribute(
@@ -928,7 +1252,9 @@ export function createGroupSuggestions({
         document.getElementById("groupSuggestionsList").classList.add("hidden");
         document.getElementById("groupDetailPage").classList.remove("hidden");
         document.getElementById("groupDetailHeading").textContent =
-            `${currentGroupDetails.schedule ? "参加中グループ" : "グループ候補"}${index + 1}の詳細`;
+            `${currentGroupDetails.schedule?.joinedMembers.length > 0
+                ? "参加中グループ"
+                : "グループ候補"}${index + 1}の詳細`;
         document.getElementById("groupAvailabilitySlots").dataset.groupId = "";
         const typeLabel = group.type === "mixed"
             ? "👥 男女混合"
@@ -1002,9 +1328,24 @@ export function createGroupSuggestions({
 
         const groupId = group.id || getGroupScheduleId(group);
         const scheduleRef = doc(getGroupScheduleCollection(), groupId);
+        const groupRef = doc(
+            getSharedGroupSuggestionsCollection(),
+            getGroupSuggestionId(group)
+        );
         return runTransaction(db, async (transaction) => {
-            const snapshot = await transaction.get(scheduleRef);
-            const existing = snapshot.exists() ? snapshot.data() : null;
+            const [groupSnapshot, scheduleSnapshot] = await Promise.all([
+                transaction.get(groupRef),
+                transaction.get(scheduleRef)
+            ]);
+            const existing = scheduleSnapshot.exists()
+                ? scheduleSnapshot.data()
+                : null;
+            const currentGroup = groupSnapshot.exists()
+                ? { id: groupSnapshot.id, ...groupSnapshot.data() }
+                : group;
+            if (!groupSnapshot.exists() && !existing) {
+                throw new Error("このグループ候補は募集を終了しました");
+            }
             if (
                 existing &&
                 (
@@ -1013,6 +1354,24 @@ export function createGroupSuggestions({
                 )
             ) {
                 throw new Error("グループメンバーが一致しません");
+            }
+
+            const now = Date.now();
+            const createdAt =
+                getTimestampMillis(existing?.createdAt) ??
+                getTimestampMillis(currentGroup.createdAt) ??
+                now;
+            const lastParticipationAt =
+                getTimestampMillis(existing?.lastParticipationAt) ??
+                (existing?.joinedMembers?.length > 0 ? now : null);
+            if (
+                isGroupExpired(
+                    currentGroup,
+                    existing ? { ...existing, createdAt, lastParticipationAt } : null,
+                    now
+                )
+            ) {
+                throw new Error("このグループ候補は募集を終了しました");
             }
             if (!existing && !shouldJoin) {
                 throw new Error("参加希望の登録が見つかりません");
@@ -1035,11 +1394,6 @@ export function createGroupSuggestions({
                 joinedMembers.delete(userId);
             }
 
-            if (joinedMembers.size === 0) {
-                transaction.delete(scheduleRef);
-                return null;
-            }
-
             const availability = Array.isArray(existing?.availability)
                 ? existing.availability.filter((entry) =>
                     entry &&
@@ -1060,7 +1414,9 @@ export function createGroupSuggestions({
                 members: [...group.members].sort(),
                 joinedMembers: [...joinedMembers],
                 availability,
-                meetingSlot
+                meetingSlot,
+                createdAt,
+                lastParticipationAt: shouldJoin ? now : lastParticipationAt
             };
             transaction.set(scheduleRef, {
                 type: schedule.type,
@@ -1068,7 +1424,9 @@ export function createGroupSuggestions({
                 members: schedule.members,
                 joinedMembers: schedule.joinedMembers,
                 availability: schedule.availability,
-                meetingSlot: schedule.meetingSlot
+                meetingSlot: schedule.meetingSlot,
+                createdAt: schedule.createdAt,
+                lastParticipationAt: schedule.lastParticipationAt
             });
             return schedule;
         });
@@ -1139,7 +1497,10 @@ export function createGroupSuggestions({
                 members: [...group.members].sort(),
                 joinedMembers: [...existing.joinedMembers],
                 availability,
-                meetingSlot
+                meetingSlot,
+                createdAt: getTimestampMillis(existing.createdAt) ?? Date.now(),
+                lastParticipationAt:
+                    getTimestampMillis(existing.lastParticipationAt) ?? Date.now()
             };
             transaction.set(scheduleRef, {
                 type: schedule.type,
@@ -1147,22 +1508,106 @@ export function createGroupSuggestions({
                 members: schedule.members,
                 joinedMembers: schedule.joinedMembers,
                 availability: schedule.availability,
-                meetingSlot: schedule.meetingSlot
+                meetingSlot: schedule.meetingSlot,
+                createdAt: schedule.createdAt,
+                lastParticipationAt: schedule.lastParticipationAt
             });
             return schedule;
         });
     }
 
     async function refreshGroupSuggestions(userId) {
+        const expiredGroupIds = await cleanupExpiredGroupSuggestions(userId);
+        const [groupsSnapshot, schedulesSnapshot] = await Promise.all([
+            getDocs(query(
+                getSharedGroupSuggestionsCollection(),
+                where("members", "array-contains", userId)
+            )),
+            getDocs(query(
+                getGroupScheduleCollection(),
+                where("members", "array-contains", userId)
+            ))
+        ]);
+        const activeGroupIds = new Set();
+        sharedGroupSuggestionsById = new Map(
+            groupsSnapshot.docs
+                .map((groupDoc) => ({
+                    id: groupDoc.id,
+                    ...groupDoc.data()
+                }))
+                .filter((group) => isValidGroupSuggestion(group, userId))
+                .map((group) => [group.id, group])
+        );
+        groupSchedulesById = new Map(
+            schedulesSnapshot.docs
+                .map((scheduleDoc) => ({
+                    id: scheduleDoc.id,
+                    ...scheduleDoc.data()
+                }))
+                .filter((schedule) => isValidGroupSchedule(schedule, userId))
+                .map((schedule) => [schedule.id, schedule])
+        );
+        groupsSnapshot.forEach((groupDoc) => {
+            const group = { id: groupDoc.id, ...groupDoc.data() };
+            if (isValidGroupSuggestion(group, userId)) {
+                activeGroupIds.add(getGroupScheduleId(group));
+            }
+        });
+        schedulesSnapshot.forEach((scheduleDoc) => {
+            const schedule = { id: scheduleDoc.id, ...scheduleDoc.data() };
+            if (isValidGroupSchedule(schedule, userId)) {
+                activeGroupIds.add(getGroupScheduleId(schedule));
+            }
+        });
+        if (activeGroupIds.size >= MAX_GROUP_SUGGESTIONS) {
+            return;
+        }
+
         const groups = await generateGroups();
         if (auth.currentUser?.uid !== userId) {
             return;
         }
-        localStorage.setItem(getGroupSuggestionsCacheKey(userId), JSON.stringify({
-            periodKey: getGroupSuggestionPeriodKey(),
-            groups
-        }));
-        await publishSharedGroupSuggestions(groups, userId);
+        await publishSharedGroupSuggestions(
+            groups,
+            userId,
+            expiredGroupIds
+        );
+    }
+
+    function getNextGroupSuggestionRefreshTime() {
+        const nextRefresh = new Date();
+        nextRefresh.setUTCHours(GROUP_SUGGESTION_REFRESH_UTC_HOUR, 0, 0, 0);
+        if (nextRefresh.getTime() <= Date.now()) {
+            nextRefresh.setUTCDate(nextRefresh.getUTCDate() + 1);
+        }
+
+        const nextRefreshTime = nextRefresh.getTime();
+        const activeGroupsById = new Map();
+        sharedGroupSuggestionsById.forEach((group) => {
+            activeGroupsById.set(getGroupScheduleId(group), group);
+        });
+        groupSchedulesById.forEach((schedule, groupId) => {
+            activeGroupsById.set(
+                groupId,
+                activeGroupsById.get(groupId) || schedule
+            );
+        });
+
+        let nextGroupRefreshTime = nextRefreshTime;
+        const now = Date.now();
+        activeGroupsById.forEach((group, groupId) => {
+            const schedule = groupSchedulesById.get(groupId) || null;
+            const expiresAt = getGroupExpiryTime(group, schedule);
+            if (expiresAt !== null) {
+                const refreshAt = expiresAt <= now
+                    ? now + 60 * 1000
+                    : expiresAt;
+                if (refreshAt < nextGroupRefreshTime) {
+                    nextGroupRefreshTime = refreshAt;
+                }
+            }
+        });
+        return nextGroupRefreshTime;
     }
 
     function scheduleGroupSuggestionRefresh(userId) {
@@ -1174,11 +1619,7 @@ export function createGroupSuggestions({
             return;
         }
 
-        const nextRefresh = new Date();
-        nextRefresh.setUTCHours(GROUP_SUGGESTION_REFRESH_UTC_HOUR, 0, 0, 0);
-        if (nextRefresh.getTime() <= Date.now()) {
-            nextRefresh.setUTCDate(nextRefresh.getUTCDate() + 1);
-        }
+        const nextRefreshTime = getNextGroupSuggestionRefreshTime();
         groupSuggestionRefreshTimer = setTimeout(async () => {
             try {
                 if (auth.currentUser?.uid === userId) {
@@ -1204,7 +1645,7 @@ export function createGroupSuggestions({
                 }
                 scheduleGroupSuggestionRefresh(auth.currentUser?.uid);
             }
-        }, nextRefresh.getTime() - Date.now());
+        }, nextRefreshTime - Date.now());
     }
 
     async function showGroupSuggestions() {
@@ -1234,14 +1675,6 @@ export function createGroupSuggestions({
         scheduleGroupSuggestionRefresh(currentUser.uid);
 
         try {
-            const cachedGroups = readGroupSuggestionsCache(currentUser.uid);
-            if (cachedGroups) {
-                await publishSharedGroupSuggestions(
-                    cachedGroups,
-                    currentUser.uid
-                );
-                return;
-            }
             list.textContent = "グループ候補を作成しています...";
             await refreshGroupSuggestions(currentUser.uid);
         } catch (error) {

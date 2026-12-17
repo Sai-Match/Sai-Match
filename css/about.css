@@ -77,7 +77,7 @@ a {
 
 .sectionNav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-bottom: 20px;
     border-top: 1px solid #e1e9df;
     background: #fff;
@@ -102,14 +102,6 @@ a {
 }
 
 .sectionNav a:nth-child(3) {
-    border-color: var(--green);
-}
-
-.sectionNav a:nth-child(4) {
-    border-color: var(--green);
-}
-
-.sectionNav a:nth-child(5) {
     border-color: var(--green);
 }
 
@@ -329,8 +321,7 @@ a {
     background: #fff;
 }
 
-.contentSection h2,
-.contactBand h2 {
+.contentSection h2 {
     margin: 0;
     color: #2a4735;
     font-size: clamp(1.3rem, 2.4vw, 1.75rem);
@@ -338,8 +329,7 @@ a {
 }
 
 .sectionBody p,
-.featureCard p,
-.contactBand p {
+.featureCard p {
     margin: 0 0 12px;
     color: #526457;
     line-height: 1.85;
@@ -359,102 +349,61 @@ a {
     margin-bottom: 20px;
 }
 
-.featureGrid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-}
-
-.featureCard {
-    min-height: 190px;
-    padding: 22px;
-    border-top: 4px solid var(--green);
-    background: #f2f8f1;
-}
-
-.featureCard:nth-child(2) {
-    border-color: var(--lime);
-}
-
-.featureCard:nth-child(3) {
-    border-color: var(--green);
-}
-
-.featureIcon {
+.sectionBody #survey .textLink {
     display: inline-block;
-    margin-bottom: 8px;
-    font-size: 1.5rem;
+    margin-top: 8px;
 }
 
-.featureCard h3 {
-    margin: 0 0 8px;
+.faqSection {
+    display: block;
+}
+
+.faqSection .sectionHeading {
+    margin-bottom: 20px;
+}
+
+.faqList {
+    display: grid;
+    gap: 10px;
+}
+
+.faqList details {
+    border: 1px solid #dce7dc;
+    background: #fff;
+}
+
+.faqList summary {
+    position: relative;
+    cursor: pointer;
+    padding: 16px 44px 16px 18px;
     color: #31513a;
-    font-size: 1.05rem;
+    font-weight: 700;
+    list-style: none;
 }
 
-.featureCard p {
+.faqList summary::-webkit-details-marker {
+    display: none;
+}
+
+.faqList summary::after {
+    position: absolute;
+    top: 50%;
+    right: 18px;
+    color: var(--green);
+    content: "+";
+    font-size: 1.25rem;
+    transform: translateY(-50%);
+}
+
+.faqList details[open] summary::after {
+    content: "−";
+}
+
+.faqList details p {
     margin: 0;
-    font-size: 0.93rem;
-}
-
-.surveySection .sectionBody .textLink {
-    display: inline-block;
-    margin-top: 12px;
-}
-
-.trialSection {
-    grid-template-columns: 64px 1fr;
-    border-bottom: 0;
-    background: #f1f8e8;
-}
-
-.trialSection .sectionEyebrow {
-    margin-bottom: 6px;
-    color: var(--deep-green);
-}
-
-.trialSection h2 {
-    margin-bottom: 12px;
-}
-
-.noticeMark {
-    display: grid;
-    width: 48px;
-    height: 48px;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--lime);
-    color: #fff;
-    font-size: 1.6rem;
-    font-weight: 800;
-}
-
-.contactBand {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 32px clamp(22px, 4vw, 48px);
-    background: #e8f5e9;
-}
-
-.contactBand .sectionEyebrow {
-    margin-bottom: 4px;
-}
-
-.contactBand p {
-    margin: 8px 0 0;
-}
-
-.contactPlaceholder {
-    flex: 0 0 auto;
-    padding: 12px 18px;
-    border: 1px dashed #91b695;
-    background: rgba(255, 255, 255, 0.65);
-}
-
-.operationSection {
-    border-top: 1px solid #dce7dc;
+    padding: 0 18px 16px;
+    color: #526457;
+    line-height: 1.85;
 }
 
 .siteFooter {
@@ -536,15 +485,13 @@ a:focus-visible {
     }
 
     .sectionNav {
-        display: flex;
-        overflow-x: auto;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         margin-bottom: 12px;
     }
 
     .sectionNav a {
-        min-width: max-content;
         min-height: 46px;
-        padding: 8px 14px;
+        padding: 8px 6px;
         font-size: 0.8rem;
     }
 
@@ -612,33 +559,6 @@ a:focus-visible {
 
     .contentSection {
         padding: 26px 22px;
-    }
-
-    .featureGrid {
-        grid-template-columns: 1fr;
-    }
-
-    .featureCard {
-        min-height: auto;
-    }
-
-    .trialSection {
-        grid-template-columns: 42px 1fr;
-        gap: 14px;
-    }
-
-    .noticeMark {
-        width: 38px;
-        height: 38px;
-    }
-
-    .contactBand {
-        display: block;
-        padding: 26px 22px;
-    }
-
-    .contactPlaceholder {
-        display: inline-block;
     }
 
     .siteFooter {

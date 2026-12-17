@@ -178,6 +178,20 @@ a.surveyOption:focus-visible {
     line-height: 1.6;
 }
 
+.aboutLink {
+    display: inline-block;
+    margin-top: 14px;
+    color: #28643d;
+    font-weight: 700;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.aboutLink:focus-visible {
+    outline: 3px solid #222;
+    outline-offset: 3px;
+}
+
 .appPromotion .button {
     margin-top: 18px;
 }

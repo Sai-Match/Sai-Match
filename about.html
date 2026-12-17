@@ -8,9 +8,18 @@
     <meta name="theme-color" content="#00a65a">
     <meta name="description" content="SaiMatchは、埼玉大学の学生同士の交流を支援する学内交流サービスのプロトタイプです。">
     <title>SaiMatchについて | SaiMatch</title>
+    <script src="./js/gtm.js"></script>
     <link rel="stylesheet" href="./css/about.css">
+    <script src="./js/about.js" defer></script>
 </head>
 <body>
+    <noscript>
+        <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-MD7WG4DV"
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"></iframe>
+    </noscript>
     <div class="page">
         <header class="siteHeader">
             <a class="brand" href="./index.html" aria-label="SaiMatch トップ">
@@ -23,11 +32,9 @@
         </header>
 
         <nav class="sectionNav" aria-label="ページ内メニュー">
-            <a href="#about">SaiMatchについて</a>
-            <a href="#features">試していること</a>
-            <a href="#survey">アンケート</a>
-            <a href="#trial">試験運用のお願い</a>
-            <a href="#contact">お問い合わせ</a>
+            <a href="#about">このプロジェクトについて</a>
+            <a href="#features">プロトタイプ・アンケート</a>
+            <a href="#faq">よくある質問</a>
         </nav>
 
         <main>
@@ -54,19 +61,19 @@
 
             <section class="quickLinks" aria-label="SaiMatchの取り組み">
                 <a href="#about"><span class="quickIcon" aria-hidden="true">01</span><span>プロジェクト<br>について</span><span class="quickArrow" aria-hidden="true">›</span></a>
-                <a href="#features"><span class="quickIcon" aria-hidden="true">02</span><span>プロトタイプで<br>試していること</span><span class="quickArrow" aria-hidden="true">›</span></a>
+                <a href="#features"><span class="quickIcon" aria-hidden="true">02</span><span>プロトタイプ<br>について</span><span class="quickArrow" aria-hidden="true">›</span></a>
                 <a href="#survey"><span class="quickIcon" aria-hidden="true">03</span><span>アンケートへの<br>ご協力</span><span class="quickArrow" aria-hidden="true">›</span></a>
-                <a href="#trial"><span class="quickIcon" aria-hidden="true">04</span><span>試験運用に<br>関するお願い</span><span class="quickArrow" aria-hidden="true">›</span></a>
+                <a href="#faq"><span class="quickIcon" aria-hidden="true">04</span><span>質問（Q&amp;A）</span><span class="quickArrow" aria-hidden="true">›</span></a>
             </section>
 
-            <section class="contentSection" id="about">
+            <section class="contentSection featureSection" id="about">
                 <div class="sectionHeading">
                     <p class="sectionEyebrow">ABOUT THIS PROJECT</p>
                     <h2>このプロジェクトについて</h2>
                 </div>
                 <div class="sectionBody">
                     <p>
-                        　埼玉大学は、5つの学部と大学院研究科が1つのキャンパスに集まる「All in One Campus」を特色としています。異なる専門分野や文化的背景を持つ学生が同じキャンパスで学ぶ環境は、学部や国籍を越えた交流を生み出し、多様な価値観に触れることのできる大きな可能性を秘めています。
+                        　埼玉大学は、5つの学部と3つの大学院研究科が1つのキャンパスに集まる「All in One Campus」を特色としています。異なる専門分野や文化的背景を持つ学生が同じキャンパスで学ぶ環境は、学部や国籍を越えた交流を生み出し、多様な価値観に触れることのできる大きな可能性を秘めています。
                     </p>
                     <p>
                         　しかし、こうした環境が<strong>実際の学生同士の交流に十分に生かされているとは限りません</strong>。
@@ -102,78 +109,47 @@
             <section class="contentSection featureSection" id="features">
                 <div class="sectionHeading">
                     <p class="sectionEyebrow">WHAT WE ARE EXPLORING</p>
-                    <h2>プロトタイプで試していること</h2>
+                    <h2>プロトタイプについて</h2>
                 </div>
-                <div class="featureGrid">
-                    <article class="featureCard">
-                        <span class="featureIcon" aria-hidden="true">🌏</span>
-                        <h3>国際交流</h3>
-                        <p>留学生と日本人学生が気軽につながり、語学学習や異文化理解のきっかけとなる交流を目指しています。</p>
-                    </article>
-                    <article class="featureCard">
-                        <span class="featureIcon" aria-hidden="true">🤝</span>
-                        <h3>友人・学習仲間探し</h3>
-                        <p>学部や学年を越えて、友人や勉強仲間と出会える仕組みを試験的に検討しています。</p>
-                    </article>
-                    <article class="featureCard">
-                        <span class="featureIcon" aria-hidden="true">🎯</span>
-                        <h3>共通の興味・目的での交流</h3>
-                        <p>趣味、スポーツ、資格勉強、就職活動など、共通の関心を持つ学生同士がつながる機能を試作しています。</p>
-                    </article>
+                <div class="sectionBody">
+                    <p>
+                        　私たちは、学生同士の交流を促進するために、どのような機能や仕組みが効果的なのかを検討しています。
+                        その一環として、実際のサービスの利用イメージを具体的に伝えるため、プロトタイプを制作しました。
+                        プロフィールの設定、興味や目的に応じたつながり方、実際の交流までの流れを、こうした構成で体験できるようにしています。
+                    </p>
+                    <p id="survey">
+                        プロトタイプで使い方を体験していただいたうえで、アンケートにご協力をお願いします。
+                        使いやすさ、分かりにくかった点、安心して使えるか、改善してほしいことなど、率直なご意見をお聞かせください。
+                        <a class="textLink" href="./index.html">アンケートに回答する <span aria-hidden="true">→</span></a>
+                    </p>
                 </div>
             </section>
 
-            <section class="contentSection surveySection" id="survey">
+            <section class="contentSection faqSection" id="faq">
                 <div class="sectionHeading">
-                    <p class="sectionEyebrow">YOUR VOICE MATTERS</p>
-                    <h2>アンケートへのご協力のお願い</h2>
+                    <p class="sectionEyebrow">Q&amp;A</p>
+                    <h2>よくある質問（Q&amp;A）</h2>
                 </div>
-                <div class="sectionBody">
-                    <p>
-                        本プロジェクトでは、埼玉大学における学生同士の交流ニーズやサービスの有効性を調査するため、アンケートを実施しています。
-                    </p>
-                    <p>
-                        プロトタイプをご体験いただいたうえで、使いやすさや改善点について率直なご意見をお聞かせください。
-                    </p>
-                    <p>皆さまからいただいたご意見は、今後の研究・検証の参考として活用いたします。</p>
-                    <a class="textLink" href="./index.html">アンケートページを見る <span aria-hidden="true">→</span></a>
-                </div>
-            </section>
-
-            <section class="contentSection trialSection" id="trial">
-                <div class="noticeMark" aria-hidden="true">!</div>
-                <div class="sectionBody">
-                    <p class="sectionEyebrow">PROTOTYPE NOTICE</p>
-                    <h2>試験運用に関するお願い</h2>
-                    <p>
-                        現在公開しているものは、サービス化を前提とした正式版ではなく、調査・検証を目的としたプロトタイプです。
-                        そのため、今後機能や仕様が大きく変更される可能性があります。
-                    </p>
-                    <p>安全性や運用方法について検討中のため、本名・電話番号などの個人情報は登録しないようお願いいたします。</p>
+                <div class="faqList">
+                    <details>
+                        <summary>SaiMatchは正式なサービスですか？</summary>
+                        <p>現在は、交流の仕組みや機能の有効性を検証するためのプロトタイプです。今後、アンケートや試験運用で得られた意見をもとに、内容や仕様を検討していきます。</p>
+                    </details>
+                    <details>
+                        <summary>どのような情報を登録する必要がありますか？</summary>
+                        <p>本名や電話番号などの個人情報は登録せず、ニックネームや興味・目的など、必要な範囲の情報で体験していただけます。</p>
+                    </details>
+                    <details>
+                        <summary>アンケートの回答時間はどのくらいですか？</summary>
+                        <p>回答時間はアンケートの内容によりますが、短時間で回答できるよう設計しています。</p>
+                    </details>
+                    <details>
+                        <summary>いただいた意見はどのように使われますか？</summary>
+                        <p>サービスの使いやすさや機能の改善案を検討するための研究・検証に活用します。回答内容の確認や利用方法については、アンケートページをご確認ください。</p>
+                    </details>
                 </div>
             </section>
 
-            <section class="contactBand" id="contact">
-                <div>
-                    <p class="sectionEyebrow">CONTACT</p>
-                    <h2>お問い合わせ</h2>
-                    <p>本プロジェクトやアンケートについてご質問・ご意見がございましたら、下記までご連絡ください。</p>
-                </div>
-                <p class="contactPlaceholder">（連絡先を記載）</p>
-            </section>
-
-            <section class="contentSection operationSection">
-                <div class="sectionHeading">
-                    <p class="sectionEyebrow">PROJECT TEAM</p>
-                    <h2>運営</h2>
-                </div>
-                <div class="sectionBody">
-                    <p>
-                        SaiMatchは、埼玉大学の学生有志が企画・検討しているプロジェクトです。
-                        留学生と日本人学生が自然につながれる環境づくりを目指し、学内交流のあり方について調査・検証を行っています。
-                    </p>
-                </div>
-            </section>
         </main>
 
         <footer class="siteFooter">
